@@ -219,6 +219,8 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
 
 .grimoire-title-inline h2 {
     margin: 0;
+    padding: 0 125px;
+    text-align: center;
     color: var(--text-main);
     font-size: 2.5rem; 
     letter-spacing: 2px;
@@ -276,6 +278,7 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
 }
 
 .filter-container select {
+    max-width: 100%;
     background-color: #0d0d0d;
     color: var(--text-main);
     border: 1px solid var(--xeryos-border);
@@ -469,7 +472,7 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
     border-width: 16px;
     border-image-source: url('assets/UI/factioninfoframe_2.png');
     border-image-slice: 25 fill;
-    padding: 15px 20px 20px 20px;
+    padding: 30px 20px 20px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -545,6 +548,96 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
     width: 100%;
 }
 
+.lore-titles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 22px;
+    margin-bottom: 26px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--xeryos-border);
+}
+
+.lore-titles.lore-contents {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px 14px;
+    margin-bottom: 30px;
+    padding: 8px 10px;
+    border-style: solid;
+    border-width: 16px;
+    border-image-source: url('assets/UI/factioninfoframe_2.png');
+    border-image-slice: 25 fill;
+}
+
+.lore-link {
+    padding: 4px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Crimson Text', serif;
+    font-size: 1.15rem;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.lore-contents .lore-link { font-size: 1.08rem; }
+.lore-link:hover, .lore-link:focus-visible { color: var(--text-main); outline: none; }
+.lore-link.active { color: var(--xeryos-crimson-bright); font-weight: bold; }
+.lore-link.active .ghost-text { color: inherit; }
+
+#tab-lore { scroll-margin-top: 20px; }
+
+.lore-entry, .lore-turn { max-width: 620px; margin: 0 auto; }
+.lore-entry { animation: quickFade 0.3s ease-out; }
+.lore-entry > h3 { margin: 0 0 16px; color: var(--xeryos-crimson-bright); font-size: 2rem; line-height: 1.2; }
+
+.lore-text {
+    display: flow-root;
+    color: var(--text-main);
+    font-family: 'Crimson Text', serif;
+    font-size: 1.22rem;
+    line-height: 1.6;
+    text-align: left;
+    overflow-wrap: break-word;
+}
+
+.lore-text > .ghost-text { display: block; text-align: center; }
+.lore-text p { margin: 0 0 1em; }
+.lore-text > p:first-child::first-letter {
+    float: left;
+    padding: 6px 9px 0 0;
+    color: var(--xeryos-crimson-bright);
+    font-size: 3.5rem;
+    line-height: 0.8;
+}
+.lore-text h1, .lore-text h2, .lore-text h3, .lore-text h4, .lore-text h5, .lore-text h6 {
+    margin: 1.4em 0 0.5em;
+    color: var(--text-main);
+    font-family: 'Crimson Text', serif;
+    font-size: 1.35rem;
+    line-height: 1.3;
+    text-align: center;
+}
+.lore-text > :first-child { margin-top: 0; }
+.lore-text blockquote { margin: 1.3em 1.5em; color: var(--text-muted); font-style: italic; text-align: center; }
+.lore-text blockquote p:last-child { margin-bottom: 0; }
+.lore-text ul, .lore-text ol { margin: 0 0 1em; padding-left: 1.5em; }
+.lore-text li { margin-bottom: 0.35em; }
+.lore-text li::marker { color: var(--xeryos-crimson-bright); }
+.lore-text hr { margin: 1.8em auto; width: 40%; border: none; border-top: 1px solid var(--xeryos-border); }
+.lore-text a { color: var(--xeryos-crimson-bright); }
+
+.lore-turn {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--xeryos-border);
+}
+
 #lightbox {
     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
     background-color: rgba(0, 0, 0, 0.9);
@@ -603,6 +696,30 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
     }
 
     .bookmark-link:hover, .bookmark-link.active { padding-left: 16px; }
+
+    #tab-lore { scroll-margin-top: 70px; }
+}
+
+@media (max-width: 999px) {
+    body.theme-xeryos { padding-bottom: 72px; }
+
+    .fixed-return-btn {
+        top: auto;
+        bottom: 16px;
+        left: 16px;
+        opacity: 0.9;
+        background: var(--xeryos-bg);
+        border-color: var(--xeryos-crimson-bright);
+    }
+
+    .corner-seal-left { top: 14px; left: 16px; }
+    .corner-seal-right { top: 14px; right: 16px; }
+    .header-art-img { width: 88px; height: 88px; }
+    .grimoire-title-inline h2 { padding: 0 72px; font-size: 2.1rem; letter-spacing: 1px; }
+}
+
+@media (max-width: 860px) {
+    .bookmark-link, .bookmark-link:hover, .bookmark-link.active { padding: 9px 11px; font-size: 0.88rem; }
 }
 
 @media (max-width: 640px) {
@@ -619,18 +736,9 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
     .champion-card { gap: 6px; }
     .champion-name { font-size: 0.95rem; letter-spacing: 0; }
 
-    .fixed-return-btn {
-        top: auto;
-        bottom: 16px;
-        left: 16px;
-        opacity: 0.9;
-        background: var(--xeryos-bg);
-        border-color: var(--xeryos-crimson-bright);
-    }
-
     .grimoire-bookmarks { display: grid; grid-template-columns: 1fr 1fr; padding: 8px 4px; }
-    .bookmark-link { padding: 8px 6px; border-radius: 8px; font-size: 0.72rem; letter-spacing: 0.5px; text-align: center; }
-    .bookmark-link:hover, .bookmark-link.active { padding-left: 6px; }
+    .bookmark-link, .bookmark-link:hover, .bookmark-link.active { padding: 8px 6px; border-radius: 8px; font-size: 0.72rem; letter-spacing: 0.5px; text-align: center; }
+    .bookmark-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
     .grimoire-page { border-width: 24px; padding: 6px 8px 16px; }
 
@@ -639,7 +747,7 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
     .header-art-img { width: 52px; height: 52px; }
 
     .grimoire-title-inline { margin: 4px 0 18px; padding: 0 52px; gap: 10px; }
-    .grimoire-title-inline h2 { font-size: 1.5rem; letter-spacing: 1px; }
+    .grimoire-title-inline h2 { padding: 0; font-size: min(1.5rem, 6.4vw); letter-spacing: 1px; }
 
     .faction-hero h3 { font-size: 1.6rem; }
     .faction-hero .entity-desc { font-size: 1.1rem; }
@@ -656,4 +764,12 @@ h1, h2, h3, h4, .faction-desc, .entity-desc {
 
     .field-note-card { padding: 30px 12px 16px; }
     .field-note-card h3 { font-size: 1.3rem; }
+
+    #tab-lore { scroll-margin-top: 130px; }
+    .lore-titles { gap: 4px 16px; }
+    .lore-titles.lore-contents { grid-template-columns: 1fr 1fr; padding: 4px 2px; }
+    .lore-contents .lore-link { font-size: 1rem; }
+    .lore-entry > h3 { font-size: 1.6rem; }
+    .lore-text { font-size: 1.12rem; }
+    .lore-text blockquote { margin: 1.2em 0.5em; }
 }

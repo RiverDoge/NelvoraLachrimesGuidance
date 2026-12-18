@@ -19,7 +19,7 @@ try {
     fs.writeFileSync(OUTPUT, JSON.stringify({ champions }, null, 2));
 
     warnings.forEach(message => report('warning', message));
-    console.log(`Built ${champions.length} champions, ${count(champions, 'subFactions')} sub-factions, ${count(champions, 'objectives')} objectives, ${count(champions, 'individuals')} individuals into ${OUTPUT}`);
+    console.log(`Built ${champions.length} champions, ${count(champions, 'subFactions')} sub-factions, ${count(champions, 'objectives')} objectives, ${count(champions, 'individuals')} individuals, ${count(champions, 'lore')} lore entries into ${OUTPUT}`);
 } catch (error) {
     if (!(error instanceof VaultError)) throw error;
     report('error', error.message);

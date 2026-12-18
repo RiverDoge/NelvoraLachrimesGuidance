@@ -11,12 +11,17 @@ export const FIELDS = {
     faction: ['Leader Name', 'Leader Danger', 'Combat Style', 'Size of Forces', 'Overall Danger Level', 'HQ Location', 'HQ Danger Level', 'HQ Features', 'HQ Accessibility', 'HQ Description', 'Unique Abilities', 'Strengths', 'Weaknesses', 'Interests', 'Alliances', 'Enemies', 'Likes', 'Dislikes'],
     subFaction: ['Leader Name', 'Size of Forces', 'Overall Danger Level', 'Alliances', 'Enemies'],
     objective: ['Status', 'Objective Giver', 'Difficulty', 'Location', 'Reward'],
-    individual: ['Challenge Rating', 'Strengths', 'Weaknesses', 'Allies', 'Enemies']
+    individual: ['Challenge Rating', 'Strengths', 'Weaknesses', 'Allies', 'Enemies'],
+    lore: []
 };
+
+export const VISIBILITIES = ['shown', 'unknown', 'hidden'];
+const BLANK_NOTE = { properties: {}, order: null, visibility: 'shown', body: '', rawBody: '' };
 
 export class VaultError extends Error {}
 
 const undiscovered = new WeakSet();
+const orders = new WeakMap();
 let warnings = [];
 let withSources = false;
 
@@ -84,7 +89,7 @@ function plainLinks(text) {
         });
 }
 
-function toText(value) {
+export function toText(value) {
     if (value === null || value === undefined) return '';
     if (Array.isArray(value)) return value.map(toText).filter(Boolean).join(', ');
     if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -92,6 +97,7 @@ function toText(value) {
 }
 
 function readProperties(file, lines) {
+    if (!lines.join('').trim()) return {};
     try {
         return load(lines.join('\n')) || {};
     } catch (error) {
@@ -119,10 +125,26 @@ export function splitNote(file) {
     return { raw, body: body.join('\n') };
 }
 
+function readOrder(file, value) {
+    if (value === null || value === '') return null;
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    warn(file, '"Order" must be a number, so it was ignored');
+    return null;
+}
+
+function readVisibility(file, value) {
+    const text = toText(value).toLowerCase() || 'shown';
+    if (VISIBILITIES.includes(text)) return text;
+    warn(file, '"Visibility" must be Shown, Unknown or Hidden, so it was treated as Hidden');
+    return 'hidden';
+}
+
 function readNote(file, kind) {
     const { raw, body } = splitNote(file);
 
     const properties = {};
+    let order = null;
+    let visibility = 'shown';
     for (const [name, value] of Object.entries(raw)) {
         const lowered = name.trim().toLowerCase();
         const field = FIELDS[kind].find(known => known.toLowerCase() === lowered);
@@ -131,11 +153,15 @@ function readNote(file, kind) {
         }
         if (field) properties[field] = toText(value);
         else if (lowered === 'name') properties.Name = toText(value);
+        else if (lowered === 'order') order = readOrder(file, value);
+        else if (lowered === 'visibility') visibility = readVisibility(file, value);
         else if (!OBSIDIAN_PROPERTIES.includes(lowered)) warn(file, `"${name}" is not a property the site uses`);
     }
 
     return {
         properties,
+        order,
+        visibility,
         body: plainLinks(body.replace(/%%[\s\S]*?%%/g, '')).trim(),
         rawBody: body.trim()
     };
@@ -145,35 +171,54 @@ function sourced(record, extra) {
     return withSources ? { ...record, ...extra } : record;
 }
 
-function markUndiscovered(record, name, fileName) {
-    if (!name && /^unknown(\s*\d+)?$/i.test(fileName)) undiscovered.add(record);
+function contents(note, fallbackName) {
+    if (!withSources && note.visibility !== 'shown') return { name: '', fields: {}, body: '' };
+    const { Name, ...fields } = note.properties;
+    return { name: Name || fallbackName, fields, body: note.body };
+}
+
+function isLeftOut(isOffSite) {
+    return isOffSite && !withSources;
+}
+
+export function isUndiscovered(name, fileName) {
+    return !name && /^unknown(\s*\d+)?$/i.test(fileName);
+}
+
+function placed(record, note, name, fileName) {
+    if (note.order !== null) orders.set(record, note.order);
+    else if (note.visibility === 'unknown' || isUndiscovered(name, fileName)) undiscovered.add(record);
     return record;
 }
 
-function undiscoveredLast(records) {
-    return [...records.filter(record => !undiscovered.has(record)), ...records.filter(record => undiscovered.has(record))];
+function arranged(records) {
+    const ordered = records.filter(record => orders.has(record)).sort((a, b) => orders.get(a) - orders.get(b));
+    const rest = records.filter(record => !orders.has(record));
+    return [...ordered, ...rest.filter(record => !undiscovered.has(record)), ...rest.filter(record => undiscovered.has(record))];
 }
 
-function readCards(folder, kind, nameField, factionName) {
+function readCards(folder, kind, nameField, factionName, isOwnerHidden = false) {
     if (!folder) return [];
     return list(folder).filter(isNote).map(entry => {
         const file = path.join(folder, entry.name);
         const note = readNote(file, kind);
-        const { Name, ...fields } = note.properties;
-        const name = Name || displayName(withoutExtension(entry.name));
-        return markUndiscovered(sourced({
+        const isOffSite = isOwnerHidden || note.visibility === 'hidden';
+        if (isLeftOut(isOffSite)) return null;
+
+        const { name, fields, body } = contents(note, displayName(withoutExtension(entry.name)));
+        return placed(sourced({
             [nameField]: name,
             'Faction Name': factionName,
             ...fields,
-            'Description': note.body
-        }, { source: file, body: note.rawBody }), name, withoutExtension(entry.name));
-    });
+            'Description': body
+        }, { source: file, body: note.rawBody, visibility: note.visibility, isOffSite }), note, name, withoutExtension(entry.name));
+    }).filter(Boolean);
 }
 
-function readMembers(dir, factionName) {
+function readMembers(dir, factionName, isOwnerHidden) {
     return {
-        objectives: readCards(subfolder(dir, 'Objectives'), 'objective', 'Objective Name', factionName),
-        individuals: readCards(subfolder(dir, 'Individuals'), 'individual', 'Name', factionName)
+        objectives: readCards(subfolder(dir, 'Objectives'), 'objective', 'Objective Name', factionName, isOwnerHidden),
+        individuals: readCards(subfolder(dir, 'Individuals'), 'individual', 'Name', factionName, isOwnerHidden)
     };
 }
 
@@ -186,19 +231,21 @@ function readSubFactions(folder) {
         if (!noteFile) warn(location, 'has no note, so its card will be blank');
         if (isFolder) checkFolders(location, ['Objectives', 'Individuals']);
 
-        const note = noteFile ? readNote(noteFile, 'subFaction') : { properties: {}, body: '', rawBody: '' };
-        const { Name, ...fields } = note.properties;
-        const name = Name || displayName(isFolder ? entry.name : withoutExtension(entry.name));
-        const members = isFolder ? readMembers(location, name) : { objectives: [], individuals: [] };
+        const note = noteFile ? readNote(noteFile, 'subFaction') : BLANK_NOTE;
+        const fileName = isFolder ? entry.name : withoutExtension(entry.name);
+        const isOffSite = note.visibility === 'hidden';
+        const { name, fields, body } = contents(note, displayName(fileName));
+        const members = isFolder ? readMembers(location, name, isOffSite) : { objectives: [], individuals: [] };
+        if (isLeftOut(isOffSite)) return null;
 
         return {
-            record: markUndiscovered(sourced(
-                { 'Faction Name': name, ...fields, 'Description': note.body },
-                { source: noteFile, folder: isFolder ? location : null, body: note.rawBody }
-            ), name, isFolder ? entry.name : withoutExtension(entry.name)),
+            record: placed(sourced(
+                { 'Faction Name': name, ...fields, 'Description': body },
+                { source: noteFile, folder: isFolder ? location : null, body: note.rawBody, visibility: note.visibility, isOffSite }
+            ), note, name, fileName),
             ...members
         };
-    });
+    }).filter(Boolean);
 }
 
 function findArt(dir, name) {
@@ -216,25 +263,26 @@ function readChampion(entry) {
     const dir = path.join(VAULT, SECTION, entry.name);
     const noteFile = soleNote(dir);
     if (!noteFile) warn(dir, 'has no faction note');
-    checkFolders(dir, ['Objectives', 'Individuals', 'Sub-Factions']);
+    checkFolders(dir, ['Objectives', 'Individuals', 'Sub-Factions', 'Lore']);
 
-    const note = noteFile ? readNote(noteFile, 'faction') : { properties: {}, body: '', rawBody: '' };
-    const { Name, ...fields } = note.properties;
-    const factionName = Name || (noteFile ? displayName(withoutExtension(noteFile)) : '');
+    const note = noteFile ? readNote(noteFile, 'faction') : BLANK_NOTE;
+    const isKept = note.visibility !== 'shown';
+    const { name: factionName, fields, body } = contents(note, noteFile ? displayName(withoutExtension(noteFile)) : '');
     const own = readMembers(dir, factionName);
     const subFactions = readSubFactions(subfolder(dir, 'Sub-Factions'));
 
     return sourced({
         name: stripOrder(entry.name),
         emblem: findArt(dir, 'emblem'),
-        leaderArt: findArt(dir, 'leader'),
+        leaderArt: isKept && !withSources ? '' : findArt(dir, 'leader'),
         faction: sourced(
-            { 'Faction Name': factionName, ...fields, 'Faction Description': note.body },
-            { source: noteFile, body: note.rawBody }
+            { 'Faction Name': factionName, ...fields, 'Faction Description': body },
+            { source: noteFile, body: note.rawBody, visibility: isKept ? 'unknown' : 'shown', isOffSite: false }
         ),
-        subFactions: undiscoveredLast(subFactions.map(sub => sub.record)),
-        objectives: undiscoveredLast([...own.objectives, ...subFactions.flatMap(sub => sub.objectives)]),
-        individuals: undiscoveredLast([...own.individuals, ...subFactions.flatMap(sub => sub.individuals)])
+        subFactions: arranged(subFactions.map(sub => sub.record)),
+        objectives: arranged([...own.objectives, ...subFactions.flatMap(sub => sub.objectives)]),
+        individuals: arranged([...own.individuals, ...subFactions.flatMap(sub => sub.individuals)]),
+        lore: arranged(readCards(subfolder(dir, 'Lore'), 'lore', 'Title', factionName))
     }, { folder: dir });
 }
 
