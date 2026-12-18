@@ -323,9 +323,6 @@ function renderLore(lore) {
     const titles = lore.map((item, index) => `
         <button type="button" class="lore-link${index === shownLore ? ' active' : ''}" onclick="openLore(${index})">${formatData(item['Title'])}</button>
     `).join('');
-    const turnTo = (index, label) => lore[index]
-        ? `<button type="button" class="lore-link" onclick="openLore(${index})">${label(formatData(lore[index]['Title']))}</button>`
-        : '<span></span>';
 
     tab.innerHTML = `
         ${lore.length > 1 ? `<nav class="lore-titles${lore.length > LORE_ROW_LIMIT ? ' lore-contents' : ''}" aria-label="Lore entries">${titles}</nav>` : ''}
@@ -333,7 +330,6 @@ function renderLore(lore) {
             <h3>${formatData(entry['Title'])}</h3>
             <div class="lore-text">${formatBody(entry['Description'])}</div>
         </article>
-        ${lore.length > 1 ? `<div class="lore-turn">${turnTo(shownLore - 1, title => `&#8592; ${title}`)}${turnTo(shownLore + 1, title => `${title} &#8594;`)}</div>` : ''}
     `;
 }
 

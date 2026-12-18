@@ -5,6 +5,8 @@ Overall Danger Level: Low
 Alliances:
   - None
 Enemies:
-  - '[[The Last Sanctuary]]'
+  - '[[Last Sanctuary]]'
   - Sacristan of the Cradle
+Order: 2
 ---
+Potentially uncorrupted group worshipping the same lord as the Last Sanctuary. Fierce rivalry with "The Cradle".
